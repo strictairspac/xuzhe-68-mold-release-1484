@@ -21,6 +21,8 @@
   "scripts": {
     "dev": "vite",
     "check": "vue-tsc --noEmit",
+    "test": "node --experimental-strip-types --loader ./test/ts-loader.mjs --test 'test/**/*.test.ts'",
+    "test:e2e": "node test/browser-e2e.mjs",
     "build": "npm run check && vite build",
     "preview": "vite preview"
   },

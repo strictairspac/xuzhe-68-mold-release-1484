@@ -27,6 +27,20 @@ docker compose up -d --build --wait
 
 本地开发使用 Node.js 22.23.4。执行 `npm ci` 和 `npm run dev`，生产构建执行 `npm run build`。
 
+语音跟读与测试使用 Node 内置测试运行器，执行 `npm test`（通过 `test/ts-loader.mjs` 解析无扩展名的 TypeScript 导入）。`npm run test:e2e` 用本机 Chromium 经 CDP 驱动真实页面，需先 `npm run dev`。
+
+## 探针剖面跟读
+
+「拔模校核」演算后，页面下方出现探针跟读面板，把倒扣交底变成师傅耳机里的逐句语音：
+
+- 每句先报**哪侧**（左壁/右壁）、再报**哪段**（相邻截面段名与轴距、外扩量、侧壁角）。
+- 探针在左壁划到凹口后整句开始播报；随后划到右壁倒扣段时，**右壁眼前风险插到待播队首**，不打断左壁还没念完的半句，左壁念完立刻播右壁。
+- 探针来回扫同一凹口，**一个拔模方向内只报一遍**；师傅点名「重听」时才完整重播，且不重复登记已听完的凹口。
+- **翻转拔模方向**（或换一份演算）后，旧方向的待播提示（含正在播的半句）全部作废，听到登记随新方向重新累计。
+- 摘下耳机时当前半句暂停并回到队首，戴回后**从断点续播**而非从头重念；自然播完才登记，故障重试不重复登记。
+
+队列逻辑在 `src/core/announcements.ts`，凹口拆解在 `src/core/notches.ts`，浏览器 Web Speech 发声与耳机设备监听在 `src/core/speech.ts`，均为不依赖 Vue 的纯 TypeScript，可被 `test/announcements.test.ts` 直接单测。
+
 | 演示身份 | 录入记录 | 运行演算 | 签发 | 导出签发凭证 |
 |---|---|---|---|---|
 | 录入员 | 是 | 是 | 否 | 是 |
@@ -71,6 +85,7 @@ src/                         浏览器端应用
     FieldInput.vue           按字段类型显示数值、文本或选项输入
     MetricsStrip.vue         显示关键指标及读数口径
     PlotPanel.vue            把计算结果绘制成条形图或几何图
+    ProbePanel.vue           探针剖面跟读：扫壁、排队、点名重听、摘戴耳机
     RecordEditor.vue         编辑记录与确认删除
     RecordTable.vue          显示业务明细并进入编辑
     ResultPanel.vue          组织计算结论、指标、图表与逐项发现
@@ -84,6 +99,9 @@ src/                         浏览器端应用
     validation.ts            字段范围、选项和输入转换规则
     records.ts               记录查找、分组与选样
     exports.ts               创建和下载交接 JSON
+    notches.ts               从演算结果逐段拆出左/右壁倒扣凹口并生成播报文案
+    announcements.ts         探针语音队列：换侧插队、只报一遍、翻转作废、断点续播
+    speech.ts                Web Speech 发声器与耳机插拔设备监听
   styles/                    界面样式
     base.css                 配色、字体、表单元素与通用样式
     layout.css               导航、页面栅格和响应式布局
